@@ -1,0 +1,1488 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asif Expert · Big Small Signal</title>
+  <style>
+    :root {
+      --bg-deep: #010804;
+      --bg-panel: rgba(3, 17, 9, 0.88);
+      --emerald: #34d399;
+      --emerald-dim: rgba(52, 211, 153, 0.22);
+      --gold: #f5c451;
+      --gold-soft: #fde68a;
+      --rose: #fb7185;
+      --text-main: #ecfdf5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Fullscreen Hacker Matrix Background */
+    .matrix-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: #010804;
+    }
+
+    .matrix-glow {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 35%, rgba(16, 185, 129, 0.14) 0%, rgba(3, 18, 10, 0.72) 55%, rgba(1, 6, 3, 0.96) 100%);
+    }
+
+    .matrix-grid {
+      position: absolute;
+      inset: 0;
+      opacity: 0.16;
+      background-image:
+        linear-gradient(to right, rgba(34, 197, 94, 0.32) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(34, 197, 94, 0.32) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .matrix-scanlines {
+      position: absolute;
+      inset: 0;
+      opacity: 0.22;
+      background-image: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.45) 3px
+      );
+    }
+
+    #matrixCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.7;
+    }
+
+    /* Main Centered Container */
+    .container {
+      position: relative;
+      z-index: 10;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 32px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .header-title {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px 10px;
+      font-size: 12px;
+      color: rgba(167, 243, 208, 0.88);
+      margin-bottom: 20px;
+    }
+
+    .status-dot {
+      color: rgba(52, 211, 153, 0.45);
+    }
+
+    .timer-val {
+      color: #fcd34d;
+      font-weight: 700;
+    }
+
+    .auto-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--emerald);
+      padding: 2px 4px;
+    }
+
+    .auto-btn.paused {
+      color: #fcd34d;
+    }
+
+    /* NEXT PERIOD Gold Frame */
+    .period-frame {
+      width: 100%;
+      border-radius: 8px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, rgba(168, 122, 42, 0.22) 0%, rgba(16, 48, 28, 0.65) 50%, rgba(180, 134, 52, 0.22) 100%);
+      border: 1.5px solid rgba(235, 182, 82, 0.72);
+      box-shadow: 0 0 24px rgba(235, 182, 82, 0.16), inset 0 0 18px rgba(235, 182, 82, 0.12);
+    }
+
+    .period-label {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .period-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      text-align: right;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--gold-soft);
+    }
+
+    /* Last 3 Zig-Zag Bar */
+    .zigzag-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 4px;
+      margin-bottom: 30px;
+    }
+
+    .zigzag-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .zigzag-title {
+      font-size: 12px;
+      color: rgba(167, 243, 208, 0.85);
+    }
+
+    .zigzag-wave {
+      font-size: 11px;
+      color: rgba(110, 231, 183, 0.68);
+    }
+
+    .digit-slots {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .digit-slot {
+      position: relative;
+      width: 36px;
+      height: 36px;
+    }
+
+    .digit-bg-ball {
+      position: absolute;
+      inset: 4px;
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      opacity: 0.28;
+      pointer-events: none;
+    }
+
+    .digit-input {
+      position: relative;
+      z-index: 2;
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      background: rgba(3, 20, 11, 0.76);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gold-soft);
+      outline: none;
+    }
+
+    .digit-input:focus {
+      border-color: var(--gold);
+    }
+
+    /* Dual Golden Rings */
+    .rings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px;
+      align-items: start;
+      justify-items: center;
+    }
+
+    .target-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      user-select: none;
+    }
+
+    .target-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    }
+
+    .ring-shell {
+      position: relative;
+      width: 142px;
+      height: 142px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-aura {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      filter: blur(12px);
+      background: rgba(251, 191, 36, 0.25);
+      transition: background 0.3s ease;
+    }
+
+    .ring-aura.win {
+      background: rgba(52, 211, 153, 0.55);
+      animation: cyberPulse 2.2s ease-in-out infinite;
+    }
+
+    .ring-aura.jackpot {
+      background: rgba(251, 191, 36, 0.65);
+      animation: cyberPulse 2.2s ease-in-out infinite;
+    }
+
+    .gold-ring {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      padding: 6px;
+      background: conic-gradient(
+        from 25deg,
+        #8c621b 0deg,
+        #f6d67a 55deg,
+        #fff3c4 95deg,
+        #c99335 145deg,
+        #6b4710 205deg,
+        #f5d06e 265deg,
+        #fff0b5 305deg,
+        #8c621b 360deg
+      );
+      box-shadow: 0 0 28px rgba(245, 196, 81, 0.35), inset 0 0 14px rgba(255, 240, 181, 0.45);
+    }
+
+    .gold-ring.spinning {
+      animation: ringSpin 2.6s linear infinite;
+    }
+
+    .ring-core {
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      background: rgba(4, 20, 11, 0.88);
+      border: 1px solid rgba(253, 230, 138, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .ball-img {
+      width: 100px;
+      height: 100px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.78));
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .predict-label {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    }
+
+    .signal-readout {
+      margin-top: 24px;
+      font-size: 12px;
+      color: rgba(167, 243, 208, 0.88);
+      text-align: center;
+    }
+
+    .call-big { color: #fcd34d; font-weight: 800; }
+    .call-small { color: #6ee7b7; font-weight: 800; }
+
+    /* History Card */
+    .history-card {
+      margin-top: 30px;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      background: var(--bg-panel);
+      backdrop-filter: blur(6px);
+      padding: 18px;
+    }
+
+    .history-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(16, 185, 129, 0.15);
+      margin-bottom: 12px;
+    }
+
+    .history-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+    }
+
+    .history-stats {
+      margin-top: 3px;
+      font-size: 12px;
+      color: rgba(167, 243, 208, 0.8);
+    }
+
+    .clear-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      color: rgba(110, 231, 183, 0.7);
+      padding: 4px 6px;
+    }
+
+    .clear-btn:hover { color: var(--rose); }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      padding: 8px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(110, 231, 183, 0.65);
+      border-bottom: 1px solid rgba(16, 185, 129, 0.15);
+    }
+
+    td {
+      padding: 10px 6px;
+      font-size: 12px;
+      border-bottom: 1px solid rgba(16, 185, 129, 0.1);
+      vertical-align: middle;
+    }
+
+    .mini-flex {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-ball {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+    }
+
+    .status-jackpot {
+      color: #fcd34d;
+      font-weight: 800;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12px;
+    }
+
+    .status-win {
+      color: #6ee7b7;
+      font-weight: 800;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12px;
+    }
+
+    .status-loss { color: #fb7185; font-weight: 800; }
+    .status-pending { color: rgba(167, 243, 208, 0.6); font-weight: 700; }
+
+    /* Celebration Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      border-radius: 16px;
+      padding: 28px 24px;
+      text-align: center;
+      overflow: hidden;
+      background: #071a0e;
+      border: 1px solid rgba(52, 211, 153, 0.7);
+      box-shadow: 0 0 48px rgba(16, 185, 129, 0.3);
+      animation: popIn 0.25s ease-out;
+    }
+
+    .modal-card.jackpot {
+      background: #0c1f10;
+      border-color: rgba(251, 191, 36, 0.85);
+      box-shadow: 0 0 60px rgba(245, 196, 81, 0.4);
+    }
+
+    .modal-rays {
+      position: absolute;
+      inset: -96px;
+      opacity: 0.28;
+      pointer-events: none;
+      background: conic-gradient(from 0deg, transparent, rgba(52, 211, 153, 0.45), transparent, rgba(52, 211, 153, 0.45), transparent);
+      animation: ringSpin 8s linear infinite;
+    }
+
+    .modal-card.jackpot .modal-rays {
+      background: conic-gradient(from 0deg, transparent, rgba(251, 191, 36, 0.5), transparent, rgba(251, 191, 36, 0.5), transparent);
+    }
+
+    .modal-ring {
+      position: relative;
+      z-index: 2;
+      width: 112px;
+      height: 112px;
+      margin: 16px auto;
+      border-radius: 9999px;
+      padding: 6px;
+      background: conic-gradient(from 25deg, #8c621b, #f6d67a, #fff3c4, #c99335, #6b4710, #f5d06e, #fff0b5, #8c621b);
+    }
+
+    .modal-ring-core {
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      background: #031008;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close {
+      position: relative;
+      z-index: 2;
+      margin-top: 14px;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 22px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      color: #020617;
+      background: #10b981;
+    }
+
+    .modal-card.jackpot .modal-close {
+      background: #fbbf24;
+    }
+
+    @keyframes ringSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes cyberPulse {
+      0%, 100% { transform: scale(1); opacity: 0.72; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.76); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @media (min-width: 640px) {
+      .ring-shell { width: 160px; height: 160px; }
+      .ball-img { width: 116px; height: 116px; }
+      .rings-grid { gap: 52px; }
+    }
+
+    .trend-card,.signal-panel{width:100%;border:1px solid rgba(52,211,153,.2);border-radius:18px;background:linear-gradient(145deg,rgba(8,31,22,.94),rgba(3,15,12,.96));box-shadow:0 16px 42px rgba(0,0,0,.24);backdrop-filter:blur(12px)}
+    .trend-card{padding:18px 20px;margin:0 0 16px}
+    .trend-heading,.signal-topline{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .eyebrow{font-size:10px;letter-spacing:.18em;font-weight:800;color:#72dcb4}
+    .trend-heading h2{font-size:17px;letter-spacing:.08em;margin-top:4px;color:#f4fff9}
+    .trend-wave{font-size:12px;color:#f6d779;font-weight:800;letter-spacing:.12em}
+    .trend-legend{display:flex;align-items:center;gap:16px;margin-top:17px;font-size:11px;font-weight:800;color:#c8e9d9}
+    .legend-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+    .big-dot{background:#f5c451;box-shadow:0 0 10px #f5c451}
+    .small-dot{background:#34d399;box-shadow:0 0 10px #34d399}
+    .trend-note{margin-left:auto;color:#719c88;font-weight:500}
+    .signal-panel{padding:22px 20px 18px;text-align:center;border-color:rgba(245,196,81,.3);background:radial-gradient(circle at 50% 0%,rgba(245,196,81,.11),transparent 48%),linear-gradient(145deg,rgba(9,32,23,.98),rgba(2,13,10,.98));}
+    .live-pill{display:flex;align-items:center;gap:6px;border:1px solid rgba(52,211,153,.28);border-radius:30px;padding:5px 9px;color:#8ce8c3;font-size:9px;font-weight:800;letter-spacing:.1em}
+    .live-pill i{width:6px;height:6px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399}
+    .signal-core{min-height:142px;display:flex;align-items:center;justify-content:center;margin:15px auto 8px;max-width:290px;border:1px solid rgba(245,196,81,.42);border-radius:18px;background:linear-gradient(145deg,rgba(245,196,81,.09),rgba(4,22,15,.9));box-shadow:inset 0 0 30px rgba(245,196,81,.06),0 0 30px rgba(245,196,81,.07)}
+    .signal-core.big{border-color:rgba(245,196,81,.7);box-shadow:inset 0 0 34px rgba(245,196,81,.12),0 0 34px rgba(245,196,81,.13)}
+    .signal-core.small{border-color:rgba(52,211,153,.7);box-shadow:inset 0 0 34px rgba(52,211,153,.12),0 0 34px rgba(52,211,153,.13)}
+    .signal-value{font-size:clamp(42px,12vw,64px);font-weight:900;letter-spacing:.08em;line-height:1;text-shadow:0 0 24px currentColor}
+    .signal-core.big .signal-value{color:#f6d779}
+    .signal-core.small .signal-value{color:#6ee7b7}
+    .signal-placeholder{font-size:13px;letter-spacing:.12em;color:#8ca99a;font-weight:800}
+    .signal-confidence{font-size:12px;color:#b6d8c7;margin:10px 0 12px}
+    .signal-meter{height:6px;max-width:290px;margin:0 auto;border-radius:10px;background:rgba(148,163,184,.14);overflow:hidden}
+    .signal-meter span{display:block;width:0;height:100%;border-radius:10px;background:linear-gradient(90deg,#34d399,#f5c451);transition:width .35s ease}
+    .signal-foot{max-width:290px;margin:14px auto 0;display:flex;justify-content:space-between;color:#7fa995;font-size:10px;letter-spacing:.08em}
+    .signal-foot b{color:#e9fff3;margin-left:4px}
+    .history-card{border-radius:18px;border-color:rgba(52,211,153,.22);box-shadow:0 16px 42px rgba(0,0,0,.22)}
+    .history-title{letter-spacing:.08em}
+    th{letter-spacing:.1em;text-transform:uppercase}
+    td{font-variant-numeric:tabular-nums}
+    .signal-tag{display:inline-flex;align-items:center;justify-content:center;min-width:70px;padding:6px 10px;border-radius:8px;font-size:11px;font-weight:900;letter-spacing:.1em}
+    .signal-tag.big{color:#f6d779;background:rgba(245,196,81,.12);border:1px solid rgba(245,196,81,.28)}
+    .signal-tag.small{color:#6ee7b7;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.28)}
+    .actual-tag{font-size:11px;font-weight:800;color:#d9f5e7}
+    .status-win,.status-loss{font-size:11px;letter-spacing:.08em}
+    .status-win{color:#6ee7b7}.status-loss{color:#fb7185}
+    @media(max-width:380px){.trend-card,.signal-panel{padding-left:14px;padding-right:14px}.trend-legend{gap:10px;font-size:10px}}
+
+  
+    /* ASIF EXPERT — premium animated aurora background */
+    body {
+      background:
+        radial-gradient(ellipse at 12% 8%, rgba(0, 225, 190, 0.16), transparent 34%),
+        radial-gradient(ellipse at 88% 18%, rgba(74, 92, 255, 0.17), transparent 32%),
+        radial-gradient(ellipse at 52% 100%, rgba(0, 170, 120, 0.13), transparent 42%),
+        linear-gradient(145deg, #030817 0%, #061326 42%, #020b13 100%);
+    }
+
+    .matrix-wrap {
+      background:
+        radial-gradient(ellipse at 50% 45%, rgba(12, 38, 68, 0.22), transparent 60%),
+        linear-gradient(145deg, #030817 0%, #061326 48%, #020b13 100%);
+      isolation: isolate;
+    }
+
+    .matrix-wrap::before,
+    .matrix-wrap::after {
+      content: "";
+      position: absolute;
+      inset: -28%;
+      pointer-events: none;
+      z-index: 1;
+      will-change: transform;
+    }
+
+    .matrix-wrap::before {
+      background:
+        radial-gradient(ellipse at 22% 30%, rgba(0, 255, 209, 0.17) 0%, transparent 34%),
+        radial-gradient(ellipse at 78% 38%, rgba(79, 112, 255, 0.19) 0%, transparent 36%),
+        radial-gradient(ellipse at 52% 78%, rgba(0, 192, 130, 0.13) 0%, transparent 38%);
+      filter: blur(32px);
+      animation: auroraDrift 18s ease-in-out infinite alternate;
+    }
+
+    .matrix-wrap::after {
+      inset: 0;
+      opacity: 0.28;
+      background-image:
+        radial-gradient(1.5px 1.5px at 12% 18%, rgba(196, 255, 247, 0.9) 50%, transparent 100%),
+        radial-gradient(1px 1px at 32% 72%, rgba(119, 226, 255, 0.8) 50%, transparent 100%),
+        radial-gradient(2px 2px at 76% 24%, rgba(196, 255, 247, 0.75) 50%, transparent 100%),
+        radial-gradient(1px 1px at 88% 78%, rgba(119, 226, 255, 0.8) 50%, transparent 100%),
+        radial-gradient(1px 1px at 58% 46%, rgba(196, 255, 247, 0.7) 50%, transparent 100%);
+      background-size: 340px 300px;
+      animation: starFloat 28s linear infinite;
+    }
+
+    .matrix-glow {
+      background:
+        radial-gradient(ellipse at 50% 38%, rgba(12, 112, 125, 0.12) 0%, transparent 54%),
+        linear-gradient(180deg, rgba(2, 8, 22, 0.16), rgba(1, 7, 17, 0.78));
+      z-index: 0;
+    }
+
+    .matrix-grid {
+      opacity: 0.10;
+      background-image:
+        linear-gradient(to right, rgba(91, 210, 225, 0.28) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(91, 210, 225, 0.28) 1px, transparent 1px);
+      background-size: 46px 46px;
+      mask-image: linear-gradient(to bottom, transparent, black 18%, black 82%, transparent);
+    }
+
+    .matrix-scanlines {
+      opacity: 0.08;
+    }
+
+    #matrixCanvas {
+      opacity: 0.22;
+      mix-blend-mode: screen;
+    }
+
+    @keyframes auroraDrift {
+      0%   { transform: translate3d(-2%, -1%, 0) rotate(-3deg) scale(1); }
+      50%  { transform: translate3d(2%, 1%, 0) rotate(2deg) scale(1.08); }
+      100% { transform: translate3d(-1%, 2%, 0) rotate(-1deg) scale(1.03); }
+    }
+
+    @keyframes starFloat {
+      from { transform: translate3d(0, 0, 0); }
+      to   { transform: translate3d(-34px, 24px, 0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .matrix-wrap::before,
+      .matrix-wrap::after { animation: none; }
+    }
+
+  
+    /* Responsive clarity pass: readable cards, history and period field */
+    html {
+      width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      width: 100%;
+      min-width: 0;
+      overflow-x: hidden;
+      line-height: 1.45;
+    }
+
+    .container {
+      width: min(100%, 680px);
+      max-width: 680px;
+      padding: clamp(16px, 4vw, 30px) clamp(10px, 3.5vw, 18px) 42px;
+      gap: 0;
+    }
+
+    .header-title {
+      max-width: 100%;
+      font-size: clamp(23px, 6vw, 32px);
+      line-height: 1.2;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    .status-bar {
+      width: 100%;
+      min-width: 0;
+      row-gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .period-frame {
+      width: 100%;
+      min-width: 0;
+      min-height: 62px;
+      padding: 12px clamp(10px, 3vw, 18px);
+      gap: 10px;
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .period-label {
+      min-width: 0;
+      font-size: clamp(11px, 3vw, 15px);
+      letter-spacing: .045em;
+    }
+
+    .period-input {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      padding: 7px 0 7px 4px;
+      font-size: clamp(12px, 3.5vw, 17px);
+      letter-spacing: .025em;
+      line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: clip;
+    }
+
+    .trend-card,
+    .signal-panel,
+    .history-card {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    .trend-card,
+    .signal-panel,
+    .history-card {
+      padding: clamp(13px, 3.5vw, 20px);
+    }
+
+    .trend-heading,
+    .signal-topline,
+    .history-head {
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .trend-heading > *,
+    .signal-topline > *,
+    .history-head > * {
+      min-width: 0;
+    }
+
+    .trend-wave,
+    .live-pill {
+      flex-shrink: 0;
+    }
+
+    .rings-grid {
+      width: 100%;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(10px, 4vw, 32px);
+    }
+
+    .ring-shell {
+      max-width: 100%;
+    }
+
+    .signal-core {
+      width: 100%;
+      min-width: 0;
+      padding: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .signal-readout {
+      width: 100%;
+      overflow-wrap: anywhere;
+      line-height: 1.6;
+    }
+
+    .history-card {
+      margin-top: 20px;
+      overflow: hidden;
+    }
+
+    .history-head {
+      align-items: flex-start;
+    }
+
+    .history-title {
+      font-size: clamp(13px, 3.5vw, 15px);
+    }
+
+    .history-stats {
+      font-size: 11px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      max-height: 360px;
+      overflow: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(52, 211, 153, .65) rgba(255,255,255,.06);
+      border-radius: 9px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 0;
+      table-layout: fixed;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #09251d;
+      padding: 10px 5px;
+      font-size: clamp(9px, 2.6vw, 11px);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 5px;
+      font-size: clamp(10px, 2.8vw, 12px);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    th:nth-child(1), td:nth-child(1) { width: 39%; }
+    th:nth-child(2), td:nth-child(2) { width: 19%; }
+    th:nth-child(3), td:nth-child(3) { width: 19%; }
+    th:nth-child(4), td:nth-child(4) { width: 23%; }
+
+    .mini-flex {
+      min-width: 0;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .signal-tag {
+      min-width: 0;
+      padding: 5px 7px;
+      font-size: 10px;
+    }
+
+    .clear-btn {
+      flex-shrink: 0;
+      padding: 7px 10px;
+      border: 1px solid rgba(110, 231, 183, .24);
+      border-radius: 8px;
+      background: rgba(52, 211, 153, .07);
+    }
+
+    @media (max-width: 380px) {
+      .container { padding-left: 9px; padding-right: 9px; }
+      .period-frame { grid-template-columns: 1fr; gap: 2px; padding: 9px 12px; }
+      .period-label { font-size: 11px; }
+      .period-input { text-align: left; padding: 3px 0; font-size: 14px; }
+      .history-card { padding: 12px 9px; }
+      th, td { padding-left: 3px; padding-right: 3px; }
+      .mini-ball { width: 19px; height: 19px; }
+      .signal-tag { font-size: 9px; padding: 4px 5px; }
+    }
+
+    @media (min-width: 700px) {
+      .container { padding-top: 28px; }
+      .history-card { padding: 20px; }
+      .table-wrap { max-height: 420px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+
+  </style>
+<script src="/_aistudio-iframe.js?v=659ba4cc"></script></head>
+<body>
+  <div class="matrix-wrap" aria-hidden="true">
+    <canvas id="matrixCanvas"></canvas>
+    <div class="matrix-glow"></div>
+    <div class="matrix-grid"></div>
+    <div class="matrix-scanlines"></div>
+  </div>
+
+  <main class="container">
+    <h1 class="header-title">Asif Expert <span>✦</span></h1>
+
+    <div class="status-bar mono">
+      <span>1M ROUND: <span id="roundClock" class="timer-val">00:60</span></span>
+      <span class="status-dot">&#183;</span>
+      <span id="feedStatus">API SYNCING...</span>
+      <span class="status-dot">&#183;</span>
+      <button type="button" id="autoToggleBtn" class="auto-btn">AUTO ON</button>
+    </div>
+
+    <form id="periodForm" class="period-frame">
+      <label for="periodInput" class="period-label">NEXT PERIOD</label>
+      <input
+        id="periodInput"
+        class="period-input mono"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="Enter period ID"
+      />
+    </form>
+
+    <section class="trend-card" aria-label="Recent Big Small trend">
+      <div class="trend-heading">
+        <div>
+          <span class="eyebrow">MARKET MOMENTUM</span>
+          <h2>RECENT TREND</h2>
+        </div>
+        <span id="waveText" class="trend-wave mono">SYNCING</span>
+      </div>
+      <div class="trend-legend">
+        <span><i class="legend-dot big-dot"></i> BIG</span>
+        <span><i class="legend-dot small-dot"></i> SMALL</span>
+        <span class="trend-note">Latest rounds</span>
+      </div>
+    </section>
+
+    <section class="signal-panel" aria-label="Big Small prediction">
+      <div class="signal-topline">
+        <span class="eyebrow">NEXT ROUND SIGNAL</span>
+        <span class="live-pill"><i></i> LIVE ANALYSIS</span>
+      </div>
+      <div id="signalCore" class="signal-core">
+        <span class="signal-placeholder">WAITING FOR DATA</span>
+      </div>
+      <div id="signalConfidence" class="signal-confidence">Analyzing recent outcomes…</div>
+      <div class="signal-meter"><span id="signalMeterFill"></span></div>
+      <div class="signal-foot">
+        <span>BIG <b>5–9</b></span>
+        <span>SMALL <b>0–4</b></span>
+      </div>
+    </section>
+
+    <div id="signalReadout" class="signal-readout mono"></div>
+
+    <section class="history-card" aria-label="Big Small signal history">
+      <div class="history-head">
+        <div>
+          <h2 class="history-title">SIGNAL PERFORMANCE</h2>
+          <p id="historyStats" class="history-stats mono">0 Wins · 0 Losses · 0% Accuracy</p>
+        </div>
+        <button type="button" id="clearHistoryBtn" class="clear-btn">Clear</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Period</th>
+              <th>Signal</th>
+              <th>Actual</th>
+              <th style="text-align:right">Status</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody" class="mono">
+            <tr>
+              <td colspan="4" style="text-align:center;color:rgba(167,243,208,0.6);padding:20px 6px;">
+                Connecting to live results...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="celebrationModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div id="modalCard" class="modal-card">
+      <div class="modal-rays"></div>
+      <div style="position:relative;z-index:2;">
+        <h2 id="modalTitle" style="font-size:30px;font-weight:800;margin-bottom:4px;">WIN CONFIRMED</h2>
+        <p id="modalSub" class="mono" style="font-size:12px;color:rgba(236,253,245,0.75);"></p>
+        <div class="modal-ring">
+          <div class="modal-ring-core"><span id="modalSymbol" style="font-size:54px;font-weight:900;color:#6ee7b7;">✓</span></div>
+        </div>
+        <p id="modalDetail" style="font-size:14px;color:rgba(236,253,245,0.9);"></p>
+        <button type="button" id="modalCloseBtn" class="modal-close">Continue Analysis</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const API_URL = "https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json";
+      const STORAGE_KEY = "nova_cyber_big_small_history_v2";
+
+      const matrixCanvas = document.getElementById("matrixCanvas");
+      const periodInputEl = document.getElementById("periodInput");
+      const roundClockEl = document.getElementById("roundClock");
+      const feedStatusEl = document.getElementById("feedStatus");
+      const autoToggleBtn = document.getElementById("autoToggleBtn");
+      const waveTextEl = document.getElementById("waveText");
+      const signalCoreEl = document.getElementById("signalCore");
+      const signalConfidenceEl = document.getElementById("signalConfidence");
+      const signalMeterFillEl = document.getElementById("signalMeterFill");
+      const signalReadoutEl = document.getElementById("signalReadout");
+      const historyStatsEl = document.getElementById("historyStats");
+      const historyBodyEl = document.getElementById("historyBody");
+      const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+      const celebrationModalEl = document.getElementById("celebrationModal");
+      const modalCardEl = document.getElementById("modalCard");
+      const modalTitleEl = document.getElementById("modalTitle");
+      const modalSubEl = document.getElementById("modalSub");
+      const modalSymbolEl = document.getElementById("modalSymbol");
+      const modalDetailEl = document.getElementById("modalDetail");
+      const modalCloseBtn = document.getElementById("modalCloseBtn");
+
+      let autoMode = true;
+      let liveDraws = [];
+      let apiSeeded = false;
+      let lastSyncKey = "";
+      let history = loadHistory();
+
+      function incrementPeriod(issueNumber) {
+        const clean = String(issueNumber || "").replace(/[^0-9]/g, "");
+        if (!clean) return "20261205100010001";
+        try { return (BigInt(clean) + 1n).toString(); } catch { return clean; }
+      }
+
+      function getCurrentClock() {
+        const now = new Date();
+        const yyyy = now.getUTCFullYear();
+        const mm = String(now.getUTCMonth() + 1).padStart(2, "0");
+        const dd = String(now.getUTCDate()).padStart(2, "0");
+        const idx = now.getUTCHours() * 60 + now.getUTCMinutes() + 1;
+        const secLeft = 60 - now.getUTCSeconds();
+        return {
+          issueNumber: yyyy + mm + dd + "10001" + String(idx).padStart(4, "0"),
+          secondsLeft: secLeft === 60 ? 60 : secLeft
+        };
+      }
+
+      function evaluateOutcome(predicted, actualNumber) {
+        const actual = actualNumber >= 5 ? "BIG" : "SMALL";
+        return actual === predicted ? "WIN" : "LOSS";
+      }
+
+      function runPatternSyncAnalysis(periodNumber, draws) {
+        const recent = draws.slice(0, 30);
+        let big = 0, small = 0;
+        let weightedBig = 0, weightedSmall = 0;
+        recent.forEach((draw, index) => {
+          const side = draw.number >= 5 ? "BIG" : "SMALL";
+          const weight = Math.max(1, 12 - Math.floor(index / 3));
+          if (side === "BIG") { big++; weightedBig += weight; }
+          else { small++; weightedSmall += weight; }
+        });
+
+        const last = recent.slice(0, 6).map(d => d.number >= 5 ? "B" : "S");
+        let streak = 1;
+        while (streak < last.length && last[streak] === last[0]) streak++;
+        const alternating = last.length >= 4 &&
+          last[0] !== last[1] && last[1] !== last[2] && last[2] !== last[3];
+
+        let patternLabel = "Balanced Flow";
+        let patternCall = weightedBig >= weightedSmall ? "BIG" : "SMALL";
+        let patternWeight = 1.15;
+
+        if (alternating) {
+          patternLabel = "Alternating Wave";
+          patternCall = last[0] === "B" ? "SMALL" : "BIG";
+          patternWeight = 1.35;
+        } else if (streak >= 3) {
+          patternLabel = streak + " Round " + (last[0] === "B" ? "BIG" : "SMALL") + " Run";
+          patternCall = last[0] === "B" ? "SMALL" : "BIG";
+          patternWeight = Math.min(1.5, 1.1 + streak * 0.08);
+        } else if (recent.length >= 10) {
+          patternLabel = "Recent Momentum";
+        }
+
+        const trendCall = weightedBig >= weightedSmall ? "BIG" : "SMALL";
+        const patternVotes = { BIG: 0, SMALL: 0 };
+        patternVotes[trendCall] += 1.2;
+        patternVotes[patternCall] += patternWeight;
+
+        // Short-window pressure adds a separate vote, without generating any number picks.
+        const short = recent.slice(0, 5);
+        const shortBig = short.filter(d => d.number >= 5).length;
+        const shortCall = shortBig >= Math.ceil(short.length / 2) ? "SMALL" : "BIG";
+        if (short.length >= 3) patternVotes[shortCall] += 0.85;
+
+        const prediction = patternVotes.BIG >= patternVotes.SMALL ? "BIG" : "SMALL";
+        const total = patternVotes.BIG + patternVotes.SMALL;
+        const confidence = Math.round(50 + Math.abs(patternVotes.BIG - patternVotes.SMALL) / Math.max(1,total) * 42);
+        return {
+          periodNumber: String(periodNumber || ""),
+          bigSmall: prediction,
+          confidence: Math.min(92, Math.max(52, confidence)),
+          zigZagPatternLabel: patternLabel,
+          recentBig: big,
+          recentSmall: small
+        };
+      }
+
+      function buildApiEvaluatedHistory(draws, maxRows) {
+        if (draws.length < 4) return [];
+        const count = Math.min(maxRows, draws.length - 3);
+        const rows = [];
+        for (let i = 0; i < count; i++) {
+          const actual = draws[i];
+          const prior = draws.slice(i + 1);
+          const pred = runPatternSyncAnalysis(actual.issueNumber, prior);
+          rows.push({
+            periodNumber: actual.issueNumber,
+            bigSmall: pred.bigSmall,
+            confidence: pred.confidence,
+            zigZagLabel: pred.zigZagPatternLabel,
+            status: evaluateOutcome(pred.bigSmall, actual.number),
+            actualNumber: actual.number
+          });
+        }
+        return rows;
+      }
+
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed.slice(0, 50) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveHistory() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(0, 50)));
+        } catch {
+          // ignore
+        }
+      }
+
+      function showCelebration(item) {
+        if (!item || item.status !== "WIN") return;
+        modalCardEl.className = "modal-card";
+        modalTitleEl.textContent = "WIN CONFIRMED";
+        modalTitleEl.style.color = "#6ee7b7";
+        const actBS = item.actualNumber >= 5 ? "BIG" : "SMALL";
+        modalSubEl.textContent = "Period " + item.periodNumber + " · Actual result: " + actBS;
+        modalSymbolEl.textContent = "✓";
+        modalDetailEl.textContent = "Your " + item.bigSmall + " signal matched the result.";
+        celebrationModalEl.classList.add("open");
+      }
+
+      function renderPrediction(pred) {
+        signalCoreEl.className = "signal-core " + pred.bigSmall.toLowerCase();
+        signalCoreEl.innerHTML = '<span class="signal-value">' + pred.bigSmall + '</span>';
+        signalConfidenceEl.textContent = pred.confidence + "% signal strength · " +
+          pred.zigZagPatternLabel + " · " + liveDraws.length + " live draws analyzed";
+        signalMeterFillEl.style.width = pred.confidence + "%";
+      }
+
+      function renderHistory() {
+        const settled = history.filter((h) => h.status !== "PENDING");
+        const wins = settled.filter((h) => h.status === "WIN").length;
+        const losses = settled.filter((h) => h.status === "LOSS").length;
+        const rate = settled.length > 0 ? Math.round((wins / settled.length) * 100) : 0;
+        historyStatsEl.textContent = wins + " Wins · " + losses + " Losses · " + rate + "% Accuracy";
+
+        historyBodyEl.textContent = "";
+        if (history.length === 0) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 4;
+          td.style.textAlign = "center";
+          td.style.color = "rgba(167,243,208,0.6)";
+          td.style.padding = "20px 6px";
+          td.textContent = "Syncing live AR-Lottery draws...";
+          tr.appendChild(td);
+          historyBodyEl.appendChild(tr);
+          return;
+        }
+
+        for (const item of history) {
+          const tr = document.createElement("tr");
+
+          const tdPeriod = document.createElement("td");
+          tdPeriod.textContent = item.periodNumber;
+          tr.appendChild(tdPeriod);
+
+          const tdSignal = document.createElement("td");
+          const signalTag = document.createElement("span");
+          signalTag.className = "signal-tag " + String(item.bigSmall || "BIG").toLowerCase();
+          signalTag.textContent = item.bigSmall || "—";
+          tdSignal.appendChild(signalTag);
+          tr.appendChild(tdSignal);
+
+          const tdResult = document.createElement("td");
+          const resultTag = document.createElement("span");
+          resultTag.className = "actual-tag";
+          resultTag.textContent = item.actualNumber === null || item.actualNumber === undefined
+            ? "—" : (item.actualNumber >= 5 ? "BIG" : "SMALL");
+          tdResult.appendChild(resultTag);
+          tr.appendChild(tdResult);
+
+          const tdStatus = document.createElement("td");
+          tdStatus.style.textAlign = "right";
+          if (item.status === "WIN") {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "status-win";
+            btn.textContent = "WIN";
+            btn.addEventListener("click", () => showCelebration(item));
+            tdStatus.appendChild(btn);
+          } else if (item.status === "LOSS") {
+            const sp = document.createElement("span");
+            sp.className = "status-loss";
+            sp.textContent = "LOSS";
+            tdStatus.appendChild(sp);
+          } else {
+            const sp = document.createElement("span");
+            sp.className = "status-pending";
+            sp.textContent = "PENDING";
+            tdStatus.appendChild(sp);
+          }
+          tr.appendChild(tdStatus);
+
+          historyBodyEl.appendChild(tr);
+        }
+      }
+
+      function upsertHistory(entry) {
+        const idx = history.findIndex((h) => h.periodNumber === entry.periodNumber);
+        if (idx >= 0) {
+          if (history[idx].status !== "PENDING" && entry.status === "PENDING") return;
+          history[idx] = entry;
+        } else {
+          history.unshift(entry);
+          history = history.slice(0, 50);
+        }
+        saveHistory();
+        renderHistory();
+      }
+
+      function runPredict(period) {
+        const clean = String(period || "").replace(/[^0-9]/g, "");
+        if (clean.length < 3) return;
+        const pred = runPatternSyncAnalysis(clean, liveDraws);
+        renderPrediction(pred);
+        upsertHistory({
+          periodNumber: clean,
+          bigSmall: pred.bigSmall,
+          confidence: pred.confidence,
+          zigZagLabel: pred.zigZagPatternLabel,
+          status: "PENDING",
+          actualNumber: null
+        });
+      }
+
+      async function syncLiveDraws() {
+        let fetched = [];
+        try {
+          const url = API_URL + "?pageNo=1&pageSize=100&ts=" + Date.now();
+          const res = await fetch(url, { headers: { Accept: "application/json, text/plain, */*" } });
+          if (res.ok) {
+            const data = await res.json();
+            const rawList = (data && data.data && Array.isArray(data.data.list)) ? data.data.list :
+                            (data && Array.isArray(data.list)) ? data.list : [];
+            for (const row of rawList) {
+              const issueNumber = String(row.issueNumber || row.issue || row.period || "").trim();
+              const num = parseInt(String(row.number !== undefined ? row.number : row.openNum), 10);
+              if (/^[0-9]{4,24}$/.test(issueNumber) && !Number.isNaN(num) && num >= 0 && num <= 9) {
+                fetched.push({ issueNumber, number: num, bigSmall: num >= 5 ? "BIG" : "SMALL" });
+              }
+            }
+          }
+        } catch {
+          // fallback below if same-origin proxy exists
+        }
+
+        if (fetched.length === 0 && location.protocol.startsWith("http")) {
+          try {
+            const proxyRes = await fetch("/api/wingo/history?timeframe=1M&pageNo=1&pageSize=100");
+            if (proxyRes.ok) {
+              const proxyJson = await proxyRes.json();
+              if (proxyJson && Array.isArray(proxyJson.items)) fetched = proxyJson.items;
+            }
+          } catch {
+            // offline
+          }
+        }
+
+        if (fetched.length === 0) {
+          feedStatusEl.textContent = "API OFFLINE";
+          return;
+        }
+
+        liveDraws = fetched;
+        feedStatusEl.textContent = "AR-LOTTERY LIVE (" + liveDraws.length + ")";
+        waveTextEl.textContent = liveDraws.slice(0, 8).reverse().map((d) => (d.number >= 5 ? "B" : "S")).join(" · ");
+
+        if (autoMode && liveDraws[0]) {
+          const nextP = incrementPeriod(liveDraws[0].issueNumber);
+          if (periodInputEl.value !== nextP) periodInputEl.value = nextP;
+        }
+
+        const drawMap = new Map(liveDraws.map((d) => [d.issueNumber, d]));
+        let newestWin = null;
+        let latestOutcome = null;
+
+        history = history.map((item) => {
+          const matched = drawMap.get(item.periodNumber);
+          if (!matched) return item;
+          const outcome = evaluateOutcome(item.bigSmall, matched.number);
+          const updated = Object.assign({}, item, { status: outcome, actualNumber: matched.number });
+          if (item.status === "PENDING") {
+            latestOutcome = outcome;
+            if (outcome === "WIN") newestWin = updated;
+          }
+          return updated;
+        });
+
+        if (!apiSeeded) {
+          const causal = buildApiEvaluatedHistory(liveDraws, 12);
+          const seen = new Set(history.map((h) => h.periodNumber));
+          for (const row of causal) {
+            if (!seen.has(row.periodNumber)) history.push(row);
+          }
+          apiSeeded = true;
+        }
+
+        history = history.sort((a, b) => b.periodNumber.localeCompare(a.periodNumber)).slice(0, 50);
+        saveHistory();
+        renderHistory();
+
+        if (newestWin) showCelebration(newestWin);
+
+        const activePeriod = periodInputEl.value.trim();
+        const key = activePeriod + ":" + (liveDraws[0] ? liveDraws[0].issueNumber : "none");
+        if (autoMode && activePeriod.length >= 3 && lastSyncKey !== key) {
+          lastSyncKey = key;
+          runPredict(activePeriod);
+        }
+      }
+
+      // Matrix Rain Canvas
+      function initMatrix() {
+        const ctx = matrixCanvas.getContext("2d");
+        if (!ctx) return;
+        const chars = "0123456789ABCDEFZIGZAGDELTA#$%*";
+        const fontSize = 15;
+        let drops = [];
+
+        function resize() {
+          matrixCanvas.width = window.innerWidth;
+          matrixCanvas.height = window.innerHeight;
+          const cols = Math.max(10, Math.floor(matrixCanvas.width / fontSize));
+          drops = Array.from({ length: cols }, () => Math.floor(Math.random() * -40));
+        }
+
+        resize();
+        window.addEventListener("resize", resize);
+
+        setInterval(() => {
+          ctx.fillStyle = "rgba(1, 10, 5, 0.14)";
+          ctx.fillRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+          ctx.font = fontSize + "px monospace";
+          for (let i = 0; i < drops.length; i++) {
+            const ch = chars[Math.floor(Math.random() * chars.length)];
+            const y = drops[i] * fontSize;
+            ctx.fillStyle = Math.random() > 0.9 ? "rgba(167,243,208,0.88)" : "rgba(16,185,129,0.5)";
+            ctx.fillText(ch, i * fontSize, y);
+            if (y > matrixCanvas.height && Math.random() > 0.975) drops[i] = 0;
+            drops[i] += 1;
+          }
+        }, 55);
+      }
+
+      periodInputEl.addEventListener("input", () => {
+        autoMode = false;
+        autoToggleBtn.textContent = "RESUME AUTO";
+        autoToggleBtn.classList.add("paused");
+        periodInputEl.value = periodInputEl.value.replace(/[^0-9]/g, "").slice(0, 24);
+        if (periodInputEl.value.length >= 3) runPredict(periodInputEl.value);
+      });
+
+      document.getElementById("periodForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (periodInputEl.value.length >= 3) runPredict(periodInputEl.value);
+      });
+
+      autoToggleBtn.addEventListener("click", () => {
+        autoMode = true;
+        lastSyncKey = "";
+        autoToggleBtn.textContent = "AUTO ON";
+        autoToggleBtn.classList.remove("paused");
+        syncLiveDraws();
+      });
+
+      clearHistoryBtn.addEventListener("click", () => {
+        apiSeeded = true;
+        history = [];
+        saveHistory();
+        renderHistory();
+      });
+
+      modalCloseBtn.addEventListener("click", () => celebrationModalEl.classList.remove("open"));
+      celebrationModalEl.addEventListener("click", (e) => {
+        if (e.target === celebrationModalEl) celebrationModalEl.classList.remove("open");
+      });
+
+      initMatrix();
+      renderHistory();
+      const initialClock = getCurrentClock();
+      periodInputEl.value = initialClock.issueNumber;
+      roundClockEl.textContent = "00:" + String(initialClock.secondsLeft).padStart(2, "0");
+      syncLiveDraws();
+
+      setInterval(() => {
+        const clk = getCurrentClock();
+        roundClockEl.textContent = "00:" + String(clk.secondsLeft).padStart(2, "0");
+        if (clk.secondsLeft === 60 || clk.secondsLeft === 58 || clk.secondsLeft === 55 || clk.secondsLeft === 2) {
+          syncLiveDraws();
+        }
+      }, 1000);
+    })();
+  </script>
+</body>
+</html>
